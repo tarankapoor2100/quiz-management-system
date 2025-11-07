@@ -1,0 +1,13 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><title>Quizzes</title></head>
+<body>
+<h2>Available Quizzes</h2>
+<ul>
+<th:block th:each="q : ${quizzes}">
+<li><span th:text="${q.title}"></span> - <a th:href="@{/take/{id}(id=${q.id})}">Take</a></li>
+</th:block>
+</ul>
+<a th:href="@{/login}">Admin Login</a>
+</body>
+</html>

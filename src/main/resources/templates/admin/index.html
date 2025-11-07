@@ -1,0 +1,14 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><title>Admin Dashboard</title></head>
+<body>
+<h2>Admin Panel</h2>
+<p>Logged in as admin. <a th:href="@{/logout}">Logout</a></p>
+<a href="/admin/create">Create New Quiz</a>
+<ul>
+<th:block th:each="q : ${quizzes}">
+<li><strong th:text="${q.title}"></strong> - <a th:href="@{/take/{id}(id=${q.id})}">View</a></li>
+</th:block>
+</ul>
+</body>
+</html>

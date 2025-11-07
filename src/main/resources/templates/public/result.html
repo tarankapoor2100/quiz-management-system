@@ -1,0 +1,19 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><title>Result</title></head>
+<body>
+<h2 th:text="${quiz.title}"></h2>
+<p>Your score: <span th:text="${score}"></span> / <span th:text="${total}"></span></p>
+<ol>
+  <th:block th:each="q, idx : ${quiz.questions}">
+    <li>
+      <p><strong th:text="${idx.index + 1}">1</strong>. <span th:text="${q.text}"></span></p>
+      <p>Your answer: <span th:text="${userAnswers[idx.index] != null ? userAnswers[idx.index] : ''}">-</span></p>
+      <p>Correct answer: <span th:text="${correctAnswers[idx.index] != null ? correctAnswers[idx.index] : ''}">-</span></p>
+      <p th:text="${resultFlags[idx.index] ? 'Correct' : 'Incorrect'}"></p>
+    </li>
+  </th:block>
+</ol>
+<a href="/">Back to list</a>
+</body>
+</html>

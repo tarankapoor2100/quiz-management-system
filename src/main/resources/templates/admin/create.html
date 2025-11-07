@@ -1,0 +1,119 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><title>Create Quiz</title></head>
+<body>
+<h2>Create Quiz</h2>
+<form id="quizForm" action="/admin/create" method="post">
+  Title: <input type="text" name="title" required/><br/><br/>
+  <div id="questions"></div>
+  <button type="button" onclick="addQuestion()">Add Question</button><br/><br/>
+  <input type="submit" value="Save Quiz"/>
+</form>
+
+<script>
+let qcount = 0;
+function addQuestion() {
+  const d = document.createElement('div');
+  d.className = 'question-block';
+  d.innerHTML = `<h4>Question ${++qcount}</h4>
+    Text: <input name='qText[]' class='qText' required/><br>
+    Type: <select name='qType[]' class='qType' onchange="onTypeChange(this)">
+      <option value='MCQ'>MCQ</option>
+      <option value='TRUE_FALSE'>True/False</option>
+      <option value='TEXT'>Text</option>
+    </select><br>
+    <div class="choices-row">Choices (one per line):<br>
+      <textarea class='choicesArea' placeholder="one choice per line"></textarea>
+    </div>
+    Correct Answer (either index or exact text): <input name='qCorrect[]' class='qCorrect' placeholder="0 or exact choice text"/><br>
+    <hr>`;
+  document.getElementById('questions').appendChild(d);
+  // hide choices for non-MCQ initially if needed
+  onTypeChange(d.querySelector('.qType'));
+}
+
+function onTypeChange(sel) {
+  const block = sel.closest('.question-block');
+  const choicesRow = block.querySelector('.choices-row');
+  if (sel.value === 'MCQ') choicesRow.style.display = 'block'; else choicesRow.style.display = 'none';
+}
+
+// Before submit: remove empty questions and normalize MCQ choices/correct
+document.getElementById('quizForm').addEventListener('submit', function(e){
+  // process question blocks
+  const blocks = Array.from(document.querySelectorAll('.question-block'));
+  for (const block of blocks) {
+    const textInput = block.querySelector('.qText');
+    const qText = textInput ? textInput.value.trim() : '';
+    if (!qText) {
+      // remove empty block so it's not submitted
+      block.remove();
+      continue;
+    }
+
+    const type = block.querySelector('.qType').value;
+    const choicesArea = block.querySelector('.choicesArea');
+    const correctInput = block.querySelector('.qCorrect');
+
+    // remove any existing hidden inputs we may have created earlier
+    const existingHiddenChoices = block.querySelector('input[name="qChoices[]"]');
+    const existingHiddenCorrect = block.querySelector('input[name="qCorrect[]"].generated');
+    if (existingHiddenChoices) existingHiddenChoices.remove();
+    if (existingHiddenCorrect) existingHiddenCorrect.remove();
+
+    if (type === 'MCQ') {
+      // read choices from textarea, convert to pipe-separated and create hidden input qChoices[]
+      const raw = choicesArea ? choicesArea.value : '';
+      const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const pipe = lines.join('|');
+      const hiddenChoices = document.createElement('input');
+      hiddenChoices.type = 'hidden';
+      hiddenChoices.name = 'qChoices[]';
+      hiddenChoices.value = pipe;
+      block.appendChild(hiddenChoices);
+
+      // normalize correct: if correctInput is numeric index, keep; if text, find index in lines, otherwise leave as-is
+      let rawCorrect = correctInput ? correctInput.value.trim() : '';
+      let finalCorrect = rawCorrect;
+      if (rawCorrect && !/^\d+$/.test(rawCorrect)) {
+        // try to find matching choice (case-insensitive)
+        const low = rawCorrect.toLowerCase();
+        let foundIdx = -1;
+        for (let i=0;i<lines.length;i++) {
+          if (lines[i].toLowerCase() === low) { foundIdx = i; break; }
+        }
+        if (foundIdx >= 0) finalCorrect = String(foundIdx);
+      }
+      const hiddenCorrect = document.createElement('input');
+      hiddenCorrect.type = 'hidden';
+      hiddenCorrect.name = 'qCorrect[]';
+      hiddenCorrect.className = 'generated';
+      hiddenCorrect.value = finalCorrect;
+      block.appendChild(hiddenCorrect);
+      // remove original visible qCorrect so it doesn't submit duplicate
+      correctInput.name = '';
+    } else {
+      // non-MCQ: create hidden qChoices[] blank to keep array alignment on server if needed
+      const existing = block.querySelector('input[name="qChoices[]"]');
+      if (!existing) {
+        const hiddenChoices = document.createElement('input');
+        hiddenChoices.type = 'hidden';
+        hiddenChoices.name = 'qChoices[]';
+        hiddenChoices.value = '';
+        block.appendChild(hiddenChoices);
+      }
+      // ensure qCorrect[] exists as normal visible will be submitted
+    }
+  }
+
+  // Final safety: if no question blocks remain, prevent submit
+  if (document.querySelectorAll('.question-block').length === 0) {
+    e.preventDefault();
+    alert('Please add at least one question.');
+    return false;
+  }
+  // allow submit to continue
+});
+</script>
+</body>
+</html>

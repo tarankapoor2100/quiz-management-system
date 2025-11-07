@@ -1,0 +1,31 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><title th:text="${quiz.title}"></title></head>
+<body>
+<h2 th:text="${quiz.title}"></h2>
+<form th:action="@{/submit/{id}(id=${quiz.id})}" method="post">
+<th:block th:each="q,statQ : ${quiz.questions}">
+<p><strong th:text="${statQ.index + 1}"></strong>. <span th:text="${q.text}"></span></p>
+<div th:switch="${q.type}">
+  <div th:case="'MCQ'">
+    <th:block th:each="choice,stat : ${q.choices}">
+      <label>
+        <input type="radio" th:name="${'q_' + q.id}" th:value="${stat.index}" />
+        <span th:text="${choice}"></span>
+      </label><br/>
+    </th:block>
+  </div>
+  <div th:case="'TRUE_FALSE'">
+    <label><input type="radio" th:name="${'q_' + q.id}" value="true" />True</label>
+    <label><input type="radio" th:name="${'q_' + q.id}" value="false" />False</label>
+  </div>
+  <div th:case="'TEXT'">
+    <input type="text" th:name="${'q_' + q.id}" />
+  </div>
+</div>
+<hr/>
+</th:block>
+<button type="submit">Submit</button>
+</form>
+</body>
+</html>
